@@ -13,27 +13,60 @@ import java.util.Properties;
  * TODO (student):
  *  - Use MetricsRegistry.getInstance() and remove all direct instantiation.
  */
+// public class MetricsLoader {
+
+//     public MetricsRegistry loadFromFile(String path) throws IOException {
+//         Properties props = new Properties();
+//         try (FileInputStream fis = new FileInputStream(path)) {
+//             props.load(fis);
+//         }
+
+//         // BROKEN: should not create a new instance
+//         MetricsRegistry registry = new MetricsRegistry();
+
+//         for (String key : props.stringPropertyNames()) {
+//             String raw = props.getProperty(key, "0").trim();
+//             long v;
+//             try {
+//                 v = Long.parseLong(raw);
+//             } catch (NumberFormatException e) {
+//                 v = 0L;
+//             }
+//             registry.setCount(key, v);
+//         }
+//         return registry;
+//     }
+// }
+
+
+
+
 public class MetricsLoader {
 
     public MetricsRegistry loadFromFile(String path) throws IOException {
+
         Properties props = new Properties();
+
         try (FileInputStream fis = new FileInputStream(path)) {
             props.load(fis);
         }
 
-        // BROKEN: should not create a new instance
-        MetricsRegistry registry = new MetricsRegistry();
+        // FIX: Use Singleton instance instead of creating new object
+        MetricsRegistry registry = MetricsRegistry.getInstance();
 
         for (String key : props.stringPropertyNames()) {
             String raw = props.getProperty(key, "0").trim();
-            long v;
+            long value;
+
             try {
-                v = Long.parseLong(raw);
+                value = Long.parseLong(raw);
             } catch (NumberFormatException e) {
-                v = 0L;
+                value = 0L;
             }
-            registry.setCount(key, v);
+
+            registry.setCount(key, value);
         }
+
         return registry;
     }
 }

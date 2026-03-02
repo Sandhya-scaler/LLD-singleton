@@ -20,27 +20,80 @@ import java.util.Map;
  *  2) Block reflection-based multiple construction
  *  3) Preserve singleton on serialization (readResolve)
  */
+// public class MetricsRegistry implements Serializable {
+
+//     @Serial
+//     private static final long serialVersionUID = 1L;
+
+//     private static MetricsRegistry INSTANCE; // BROKEN: not volatile, not thread-safe
+//     private final Map<String, Long> counters = new HashMap<>();
+
+//     // BROKEN: should be private and should prevent second construction
+//     public MetricsRegistry() {
+//         // intentionally empty
+//     }
+
+//     // BROKEN: racy lazy init; two threads can create two instances
+//     public static MetricsRegistry getInstance() {
+//         if (INSTANCE == null) {
+//             INSTANCE = new MetricsRegistry();
+//         }
+//         return INSTANCE;
+//     }
+
+//     public synchronized void setCount(String key, long value) {
+//         counters.put(key, value);
+//     }
+
+//     public synchronized void increment(String key) {
+//         counters.put(key, getCount(key) + 1);
+//     }
+
+//     public synchronized long getCount(String key) {
+//         return counters.getOrDefault(key, 0L);
+//     }
+
+//     public synchronized Map<String, Long> getAll() {
+//         return Collections.unmodifiableMap(new HashMap<>(counters));
+//     }
+
+//     // TODO: implement readResolve() to preserve singleton on deserialization
+// }
+
+
+
+
 public class MetricsRegistry implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
-    private static MetricsRegistry INSTANCE; // BROKEN: not volatile, not thread-safe
     private final Map<String, Long> counters = new HashMap<>();
 
-    // BROKEN: should be private and should prevent second construction
-    public MetricsRegistry() {
-        // intentionally empty
-    }
-
-    // BROKEN: racy lazy init; two threads can create two instances
-    public static MetricsRegistry getInstance() {
-        if (INSTANCE == null) {
-            INSTANCE = new MetricsRegistry();
+    // Private constructor (Prevents direct object creation)
+    private MetricsRegistry() {
+        if (Holder.INSTANCE != null) {
+            throw new RuntimeException("Use getInstance()");
         }
-        return INSTANCE;
     }
 
+    // Static Holder Pattern (Thread-safe + Lazy)
+    private static class Holder {
+        private static final MetricsRegistry INSTANCE = new MetricsRegistry();
+    }
+
+    // Global access method
+    public static MetricsRegistry getInstance() {
+        return Holder.INSTANCE;
+    }
+
+    // Protect Singleton during Serialization
+    @Serial
+    protected Object readResolve() {
+        return getInstance();
+    }
+
+    // Business logic (unchanged)
     public synchronized void setCount(String key, long value) {
         counters.put(key, value);
     }
@@ -56,6 +109,4 @@ public class MetricsRegistry implements Serializable {
     public synchronized Map<String, Long> getAll() {
         return Collections.unmodifiableMap(new HashMap<>(counters));
     }
-
-    // TODO: implement readResolve() to preserve singleton on deserialization
 }
